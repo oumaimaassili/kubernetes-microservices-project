@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+*.zip
+
+# Secrets et variables sensibles
+.env
+.env.*
+!.env.example
+secrets.yaml
+*secret*.yaml
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
