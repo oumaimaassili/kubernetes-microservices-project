@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord Produits &amp; Commandes</title>
+<style>
+:root{
+  --bg:#e9eef5; --panel:#ffffff; --head:#16263f; --head-ink:#e8eef8;
+  --ink:#1b2433; --mute:#5d6b82; --line:#d5deea; --accent:#1d5fd1; --accent-ink:#fff;
+  --bot:#f1f5fa; --user:#1d5fd1; --err:#b3261e;
+  --ok-bg:#dff3e6; --ok-ink:#17613a; --prog-bg:#dfe9fb; --prog-ink:#1d4a9e; --wait-bg:#fbefd2; --wait-ink:#7a5200;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1522; --panel:#151f30; --head:#0a111c; --ink:#e6edf7; --mute:#93a3bb; --line:#27354b;
+  --accent:#5b97f0; --accent-ink:#0b1424; --bot:#1b2739; --user:#2a63c4; --err:#ff8a80;
+  --ok-bg:#16382a; --ok-ink:#8fdcae; --prog-bg:#1c2f52; --prog-ink:#a9c7f7; --wait-bg:#40330f; --wait-ink:#f0cf86;}
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;display:flex;flex-direction:column}
+header{background:var(--head);color:var(--head-ink);padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px}
+header h1{font-size:18px;margin:0;font-weight:650;margin-right:auto}
+.svc{display:flex;align-items:center;gap:8px;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#7f8da3}
+.dot.up{background:#35c27a}.dot.down{background:#e5534b}
+button{font:inherit;cursor:pointer}
+.ref{background:transparent;color:var(--head-ink);border:1px solid #38507a;border-radius:8px;padding:5px 12px}
+.ref:hover{background:#1f3556}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px}
+.data{overflow:auto;padding:22px 24px;display:flex;flex-direction:column;gap:22px}
+.sum{display:flex;flex-wrap:wrap;gap:28px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.sum div{display:flex;flex-direction:column}
+.sum b{font-size:26px;line-height:1.1}
+.sum span{color:var(--mute);font-size:14px}
+section h2{font-size:16px;margin:0 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.f{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:14px}
+.f[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:14px}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.s-ok{background:var(--ok-bg);color:var(--ok-ink)}.s-prog{background:var(--prog-bg);color:var(--prog-ink)}.s-wait{background:var(--wait-bg);color:var(--wait-ink)}.s-x{background:var(--bot);color:var(--mute)}
+.prods{display:flex;flex-wrap:wrap;gap:10px}
+.prod{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:120px}
+.prod small{display:block;color:var(--mute)}
+.note{color:var(--mute)}
+.chat{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.chat h2{font-size:16px;margin:0;padding:14px 18px;border-bottom:1px solid var(--line)}
+#log{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.empty{margin:auto 0;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:transparent;color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;text-align:left}
+.chip:hover{background:var(--bot)}
+.msg{display:flex;flex-direction:column;max-width:100%}
+.msg .body{padding:10px 14px;border-radius:12px;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;max-width:88%}
+.msg.user .body{background:var(--user);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
+.msg.bot .body{background:var(--bot);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.err .body{color:var(--err);border-color:var(--err)}
+.body p{margin:0 0 .6em}.body p:last-child,.body ul:last-child,.body .tw:last-child{margin-bottom:0}
+.body ul{margin:0 0 .6em;padding-left:1.2em}
+.body h3{margin:.3em 0 .4em;font-size:15px}
+.body code{background:rgba(127,127,127,.18);padding:1px 5px;border-radius:4px}
+.body .tw{margin-bottom:.7em;font-size:14px}
+.dots{display:inline-flex;gap:5px;padding:4px 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:b 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.6}}
+form{display:flex;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--line)}
+textarea{flex:1;font:inherit;resize:none;max-height:120px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.send{font-weight:600;background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:0 18px}
+.send:disabled{opacity:.5;cursor:default}
+@media (max-width:900px){
+  body{height:auto;display:block}
+  .layout{display:block}
+  .chat{border-left:0;border-top:1px solid var(--line);height:560px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Produits &amp; Commandes</h1>
+  <div class="svc"><span class="dot" id="d-produits"></span><span id="t-produits">api-produits</span></div>
+  <div class="svc"><span class="dot" id="d-commandes"></span><span id="t-commandes">api-commandes</span></div>
+  <button class="ref" id="ref" type="button">Actualiser</button>
+</header>
+<div class="layout">
+  <div class="data">
+    <div class="sum" id="sum"></div>
+    <section>
+      <h2>Commandes</h2>
+      <div class="bar" id="filters"></div>
+      <div class="tw"><table>
+        <thead><tr><th>N°</th><th>Client</th><th>Produits</th><th>Quantité</th><th>Statut</th></tr></thead>
+        <tbody id="orders"><tr><td colspan="5" class="note">Chargement…</td></tr></tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Produits disponibles</h2>
+      <div class="prods" id="prods"><span class="note">Chargement…</span></div>
+    </section>
+  </div>
+  <aside class="chat">
+    <h2>Assistant</h2>
+    <div id="log" aria-live="polite">
+      <div class="empty" id="empty">Posez une question sur les produits ou les commandes.
+        <div class="chips" id="chips"></div>
+      </div>
+    </div>
+    <form id="form">
+      <textarea id="q" rows="1" placeholder="Votre question…" aria-label="Votre question"></textarea>
+      <button class="send" id="send" type="submit">Envoyer</button>
+    </form>
+  </aside>
+</div>
+<script>
+var QUESTIONS=["Combien de commandes sont livrées ?","Quels sont les produits disponibles ?","Quelles commandes sont en attente ?"];
+var orders=[],filter="Toutes";
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function arr(x){return Array.isArray(x)?x:(x==null?[]:[x])}
+function findList(d,keys){
+  if(Array.isArray(d))return d;
+  if(d&&typeof d==="object"){for(var i=0;i<keys.length;i++){if(Array.isArray(d[keys[i]]))return d[keys[i]]}}
+  return [];
+}
+function pname(p){return typeof p==="string"?p:(p&&(p.nom||p.name))||JSON.stringify(p)}
+function cls(s){
+  var n=String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  return n.indexOf("livr")>-1?"s-ok":n.indexOf("cours")>-1?"s-prog":n.indexOf("attente")>-1?"s-wait":"s-x";
+}
+function setSvc(k,up){
+  $("d-"+k).className="dot "+(up?"up":"down");
+  $("t-"+k).textContent="api-"+k+" : "+(up?"actif":"injoignable");
+}
+function renderOrders(){
+  var statuses=["Toutes"];
+  orders.forEach(function(o){if(statuses.indexOf(o.statut)<0)statuses.push(o.statut)});
+  $("filters").innerHTML="";
+  statuses.forEach(function(s){
+    var b=document.createElement("button");b.type="button";b.className="f";b.textContent=s;
+    b.setAttribute("aria-pressed",s===filter);
+    b.onclick=function(){filter=s;renderOrders()};
+    $("filters").appendChild(b);
+  });
+  var rows=orders.filter(function(o){return filter==="Toutes"||o.statut===filter});
+  $("orders").innerHTML=rows.length?rows.map(function(o){
+    return "<tr><td>"+esc(o.id)+"</td><td>"+esc(o.client)+"</td><td>"+esc(o.produits.join(", "))+"</td><td>"+esc(o.qte)+"</td><td><span class='tag "+cls(o.statut)+"'>"+esc(o.statut)+"</span></td></tr>";
+  }).join(""):"<tr><td colspan='5' class='note'>Aucune commande à afficher.</td></tr>";
+}
+function renderSummary(nProd){
+  var c={ok:0,prog:0,wait:0};
+  orders.forEach(function(o){var k=cls(o.statut);if(k==="s-ok")c.ok++;else if(k==="s-prog")c.prog++;else if(k==="s-wait")c.wait++});
+  var items=[[orders.length,"commandes"],[c.ok,"livrées"],[c.prog,"en cours"],[c.wait,"en attente"],[nProd,"produits"]];
+  $("sum").innerHTML=items.map(function(i){return "<div><b>"+i[0]+"</b><span>"+i[1]+"</span></div>"}).join("");
+}
+async function load(){
+  try{
+    var r=await fetch("/api/data");var d=await r.json();
+    setSvc("produits",d.produits.up);setSvc("commandes",d.commandes.up);
+    var prods=d.produits.up?findList(d.produits.data,["products","produits"]):[];
+    $("prods").innerHTML=prods.length?prods.map(function(p){
+      var price=p&&typeof p==="object"?(p.prix||p.price):null;
+      return "<div class='prod'>"+esc(pname(p))+(price!=null?"<small>"+esc(price)+"</small>":"")+"</div>";
+    }).join(""):"<span class='note'>"+(d.produits.up?"Aucun produit.":"api-produits ne répond pas.")+"</span>";
+    orders=(d.commandes.up?findList(d.commandes.data,["orders","commandes"]):[]).map(function(o,i){
+      var p=arr(o.produits||o.products).map(pname);
+      var q=o.quantite!=null?o.quantite:(o.quantity!=null?o.quantity:p.length);
+      return {id:o.id!=null?o.id:i+1,client:o.client||o.customer||"—",produits:p,qte:q,statut:o.statut||o.status||"—"};
+    });
+    renderOrders();renderSummary(prods.length);
+  }catch(e){
+    setSvc("produits",false);setSvc("commandes",false);
+    $("orders").innerHTML="<tr><td colspan='5' class='note'>Impossible de charger les données. Vérifiez que api-chatbot est démarré.</td></tr>";
+  }
+}
+function cells(l){return l.trim().replace(/^\||\|$/g,"").split("|").map(function(c){return c.trim()})}
+function inl(s){return s.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")}
+function md(src){
+  var L=esc(src).split("\n"),o=[],i=0;
+  while(i<L.length){
+    var l=L[i];
+    if(/^\s*\|/.test(l)){
+      var rows=[];
+      while(i<L.length&&/^\s*\|/.test(L[i])){rows.push(L[i]);i++}
+      rows=rows.filter(function(r){return !/^\s*\|?\s*:?-{2,}/.test(r)});
+      var h="<div class='tw'><table><thead><tr>"+cells(rows[0]).map(function(c){return "<th>"+inl(c)+"</th>"}).join("")+"</tr></thead><tbody>";
+      rows.slice(1).forEach(function(r){h+="<tr>"+cells(r).map(function(c){return "<td>"+inl(c)+"</td>"}).join("")+"</tr>"});
+      o.push(h+"</tbody></table></div>");
+    }else if(/^\s*[-*]\s+/.test(l)){
+      var li="";
+      while(i<L.length&&/^\s*[-*]\s+/.test(L[i])){li+="<li>"+inl(L[i].replace(/^\s*[-*]\s+/,""))+"</li>";i++}
+      o.push("<ul>"+li+"</ul>");
+    }else if(/^#{1,4}\s+/.test(l)){o.push("<h3>"+inl(l.replace(/^#{1,4}\s+/,""))+"</h3>");i++}
+    else if(/^\s*(---+)?\s*$/.test(l)){i++}
+    else{o.push("<p>"+inl(l.replace(/^&gt;\s?/,""))+"</p>");i++}
+  }
+  return o.join("");
+}
+var log=$("log"),q=$("q"),send=$("send"),busy=false;
+function add(kind,html){
+  var e=$("empty");if(e)e.remove();
+  var m=document.createElement("div");m.className="msg "+kind;
+  m.innerHTML="<div class='body'>"+html+"</div>";
+  log.appendChild(m);log.scrollTop=log.scrollHeight;return m;
+}
+async function ask(text){
+  text=text.trim();if(!text||busy)return;
+  busy=true;send.disabled=true;q.value="";q.style.height="auto";
+  add("user",esc(text));
+  var wait=add("bot","<span class='dots'><i></i><i></i><i></i></span>");
+  try{
+    var r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json; charset=utf-8"},body:JSON.stringify({question:text})});
+    if(!r.ok)throw new Error("Code "+r.status+".");
+    var d=await r.json();
+    wait.querySelector(".body").innerHTML=md(d.answer||"Aucune réponse reçue.");
+  }catch(err){
+    wait.classList.add("err");
+    wait.querySelector(".body").textContent="Impossible d'obtenir une réponse ("+err.message+"). Vérifiez que api-chatbot est démarré.";
+  }
+  busy=false;send.disabled=false;log.scrollTop=log.scrollHeight;q.focus();
+}
+$("form").addEventListener("submit",function(e){e.preventDefault();ask(q.value)});
+q.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask(q.value)}});
+q.addEventListener("input",function(){q.style.height="auto";q.style.height=Math.min(q.scrollHeight,120)+"px"});
+QUESTIONS.forEach(function(t){var b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.onclick=function(){ask(t)};$("chips").appendChild(b)});
+$("ref").onclick=load;
+load();setInterval(load,15000);
+</script>
+</body>
+</html>
