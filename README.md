@@ -1,6 +1,6 @@
 # Application Microservices avec Kubernetes et Agent IA
 
-Projet réalisé par **Oumaima Assili** et **Molka Mhadhbi**.
+Projet réalisé par **Oumaima Assili** 
 
 ## Description
 
