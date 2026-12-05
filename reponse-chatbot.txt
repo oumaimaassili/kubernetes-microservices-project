@@ -1,0 +1,10 @@
+﻿Les données actuelles indiquent que les produits disponibles sont :
+
+| Produit |
+|---------|
+| laptop  |
+| phone   |
+| tablet  |
+
+**Prix**  
+Les informations de prix ne sont pas présentes dans les données fournies. Si vous avez besoin des tarifs, merci de les fournir ou de consulter la source de données correspondante.
