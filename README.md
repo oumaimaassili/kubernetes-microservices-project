@@ -66,10 +66,4 @@ kind create cluster --config kind-config.yaml
 kubectl get pods
 ```
 
-## Clé API Groq
 
-Ne jamais publier la clé dans le code ni sur GitHub. Utiliser un Secret Kubernetes :
-
-```bash
-kubectl create secret generic groq-secret --from-literal=GROQ_API_KEY=VOTRE_CLE
-```
