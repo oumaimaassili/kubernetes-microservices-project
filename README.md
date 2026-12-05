@@ -1,153 +1,75 @@
-# ia-cyberdefense-mcp
+# Application Microservices avec Kubernetes et Agent IA
 
-## Agent IA pour la Cyberdéfense avec MCP
+Projet réalisé par **Oumaima Assili** et **Molka Mhadhbi**.
 
-## 📌 Description
+## Description
 
-Agent IA local dédié à la surveillance réseau et à l'analyse des journaux
-SSH, développé dans le cadre de mon Master en Systèmes de Réseaux et Cloud
-Computing (2026).
+Ce projet est une application web composée de **microservices indépendants** déployés sur un cluster **Kubernetes (Kind)**.
+Elle gère un catalogue de produits et des commandes clients, et intègre un **agent IA (chatbot)** basé sur le modèle **Groq**. L'agent récupère les données des autres services et répond en langage naturel aux questions de l'utilisateur (existence d'un produit, nombre de produits, analyse globale produits/commandes).
 
-## 🎯 Objectif
+**Points clés :**
+- Haute disponibilité : plusieurs Pods par service (réplication)
+- Scalabilité : autoscaling avec HPA (API Produits de 2 à 5 Pods)
+- Microservices indépendants, conteneurisés avec Docker
+- Tableau de bord web avec assistant IA intégré
 
-Détecter automatiquement les attaques par force brute et les scans TCP sur
-un réseau, en s'appuyant sur un agent IA local plutôt que sur des règles
-statiques classiques.
+## Architecture
 
-## 🛠️ Technologies utilisées
+![Architecture du projet](docs/architecture.png)
 
-- **MCP (Model Context Protocol)** — orchestration des outils de l'agent
-- **FastMCP** — framework Python pour construire le serveur MCP
-- **LLaMA 3.2:3b** (via Ollama) — modèle de langage local pour l'analyse des logs
-- **MCP Inspector** — validation et debug du pipeline
-- **VS Code + extension Continue** — environnement de développement et tests
+| Composant | Technologie | Rôle | Pods |
+|---|---|---|---|
+| Frontend | Nginx | Interface web et routage | - |
+| API Produits | Flask (Python) | Catalogue : laptop, phone, tablet | 2 à 5 (HPA) |
+| API Commandes | Flask (Python) | Liste et détails des commandes | 2 |
+| API Chatbot | Flask (Python) | Récupère les données et interroge Groq | 2 |
+| Groq | Modèle d'IA (API) | Génération des réponses | externe |
+| Kubernetes | Kind, HPA, metrics-server | Orchestration, réplication, autoscaling | - |
 
-## ⚙️ Fonctionnement
+## Intégration de l'agent IA
 
-1. Collecte des journaux SSH (tentatives de connexion, échecs, IP sources)
-2. Analyse des patterns par l'agent IA via des outils MCP personnalisés
-3. Détection des attaques par force brute et des scans TCP suspects
-4. Génération d'alertes / rapport de synthèse
+1. **Configuration de Groq** : création d'un compte gratuit et obtention d'une clé API.
+2. **Microservice Chatbot** : API Flask qui récupère les produits et commandes, envoie les données et la question à Groq, puis retourne la réponse.
+3. **Déploiement sur Kubernetes** : image Docker, configuration YAML (2 Pods + Service) et déploiement avec `kubectl apply`.
+4. **Intégration dans le Dashboard** : interface « Assistant » pour poser des questions et afficher les réponses de l'IA.
 
-**Flux détaillé d'une requête :**
+## Résultats
 
-```
-Utilisateur ─▶ Continue (VS Code) ─▶ Ollama (LLaMA 3.2:3b, port 11434)
-                                            │
-                                            ▼
-                              Serveurs MCP (stdio)
-                     ┌───────────────────┴───────────────────┐
-              network_server.py                        log_server.py
-           (surveillance réseau)                  (analyse logs SSH)
-```
+### Tableau de bord des microservices
+Catalogue, commandes, disponibilité sur les 60 dernières secondes et assistant IA.
 
-![Architecture générale](docs/screenshots/01-architecture-generale.png)
+![Tableau de bord](docs/dashboard.png)
 
-## 🔧 Outils MCP disponibles
+### Analyse de données par l'agent IA
+L'agent compare les produits disponibles avec les commandes enregistrées et fournit une analyse globale. Le tableau de bord affiche aussi la répartition de charge entre les Pods.
 
-**`network_server.py` — surveillance réseau**
+![Analyse par l'agent IA](docs/analyse-agent.png)
 
-| Outil MCP | Description |
-|---|---|
-| `scan_ports()` | Scanner TCP des ports ouverts d'un hôte (sans nmap, compatible Windows) |
-| `ping_host()` | Vérification de la disponibilité d'un hôte avec temps de réponse |
-| `check_connections()` | Listage des connexions `ESTABLISHED` actives avec détection de ports suspects |
-| `get_network_stats()` | Statistiques réseau complètes (octets, paquets, erreurs, pertes) |
-| `network_security_summary()` | Rapport de sécurité réseau consolidé |
+## Structure du dépôt
+.
+├── services/
+│ ├── api-produits/
+│ ├── api-commandes/
+│ ├── api-chatbot/
+│ └── frontend/
+├── k8s/ # Deployments, Services, HPA
+├── docs/ # Schéma d'architecture et captures
+├── deploy.sh
+├── kind-config.yaml
+└── README.md  
 
-**`log_server.py` — analyse de logs**
-
-| Outil MCP | Description |
-|---|---|
-| `parse_auth_logs()` | Lecture des N dernières lignes du log SSH avec extraction des échecs |
-| `detect_bruteforce()` | Identification des IPs ayant dépassé un seuil de tentatives |
-| `get_failed_logins()` | Classement des comptes les plus ciblés |
-| `search_log_pattern()` | Recherche par expression régulière dans un fichier de log |
-
-## 🚀 Installation
+## Déploiement
 
 ```bash
-git clone https://github.com/oumaimaassili/ia-cyberdefense-mcp.git
-cd ia-cyberdefense-mcp
-
-python -m venv venv
-venv\Scripts\activate        # Windows
-
-pip install fastmcp psutil requests fastapi uvicorn
-
-ollama pull llama3.2:3b
-ollama serve
+kind create cluster --config kind-config.yaml
+./deploy.sh
+kubectl get pods
 ```
 
-## 🔐 Configuration
+## Clé API Groq
 
-Copiez le modèle générique et adaptez-le à votre machine :
+Ne jamais publier la clé dans le code ni sur GitHub. Utiliser un Secret Kubernetes :
 
 ```bash
-cp config.example.yaml config.yaml
+kubectl create secret generic groq-secret --from-literal=GROQ_API_KEY=VOTRE_CLE
 ```
-
-```yaml
-mcpServers:
-  - name: network-security
-    command: /chemin/vers/votre/venv/Scripts/python.exe
-    args:
-      - /chemin/vers/votre/network_server.py
-```
-
-> ⚠️ `config.yaml` est ignoré par Git — il contient un chemin absolu propre
-> à votre machine et ne doit jamais être publié.
-
-## ▶️ Utilisation
-
-**Démarrer un serveur MCP :**
-```bash
-python network_server.py
-```
-
-**Tester avec MCP Inspector, indépendamment du LLM :**
-```bash
-npx @modelcontextprotocol/inspector python network_server.py
-# Interface sur http://localhost:6274
-```
-
-**Via Continue (VS Code) :** demandez en langage naturel, par ex.
-*"scanne les ports de 127.0.0.1"* — l'agent choisit automatiquement l'outil
-MCP approprié.
-
-## 🖼️ Captures d'écran
-
-Disponibles dans [`docs/screenshots/`](docs/screenshots) :
-- Installation et test d'Ollama
-- Configuration de Continue
-- MCP Inspector (liste des outils, exécution de `scan_ports`)
-- Scénarios en conditions réelles via Continue (`scan_ports`, `ping_host`)
-
-## 📊 Résultats
-
-- **Scan de ports sur `127.0.0.1`** : 2 ports ouverts détectés — `135/MSRPC` et `445/SMB`.
-- **`ping_host` vers `google.com`** : hôte joignable, résolution DNS confirmée.
-- **Analyse de logs SSH simulés** : IPs suspectes détectées au-delà du seuil
-  de tentatives, ciblant des comptes classiques (`root`, `admin`, `oracle`, etc.).
-- Détection automatisée sans intervention manuelle.
-- Pipeline validé avec MCP Inspector.
-
-## 🧗 Difficultés rencontrées
-
-- **Configuration du client MCP** : nécessité d'un chemin absolu vers
-  l'exécutable Python du venv dans `config.yaml`.
-- **Choix du modèle** : Mistral était envisagé, LLaMA 3.2:3b (2 Go) a été
-  retenu pour sa légèreté sur la machine de développement.
-
-## 🔭 Pistes d'amélioration
-
-- [ ] Ajouter `log_server.py` à la configuration Continue.
-- [ ] Blocage automatique des IPs suspectes (API Windows Firewall).
-- [ ] Tableau de bord web temps réel (FastAPI + WebSocket).
-- [ ] Détection d'autres vecteurs (scan UDP, ARP spoofing).
-- [ ] Modèle plus puissant (Mistral 7B, LLaMA 3.1 8B).
-- [ ] Persistance des alertes (SQLite).
-
-## 📬 Contact
-
-Oumaima Assili — assilioumaima47@gmail.com — LinkedIn
