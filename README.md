@@ -1,4 +1,5 @@
 # kubernetes-microservices-project
+<<<<<<< HEAD
 
 api-commandes → api-produits, avec autoscaling (HPA) sur kind.
 
@@ -28,3 +29,5 @@ kubectl run load --rm -it --image=busybox --restart=Never -- /bin/sh -c \
   "while true; do wget -q -O- http://api-produits/load > /dev/null; done"
 ```
 api-produits doit passer de 2 à 5 pods, puis redescendre ~2 min après l'arrêt (Ctrl+C).
+=======
+>>>>>>> 15d6fe41732177a3237c2d2d9f8672807865bfa6
